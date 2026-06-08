@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Which Card?</title>
+<style>
+  :root{
+    --bg:#f4f5f7; --card:#ffffff; --ink:#1a1d23; --sub:#5c6470; --line:#e3e6ea;
+    --accent:#2563eb; --good:#15803d; --warn:#b45309; --bad:#b91c1c; --chip:#eef2ff;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#101318; --card:#1a1f27; --ink:#eceff3; --sub:#9aa3b0; --line:#2a313b;
+           --accent:#60a5fa; --good:#4ade80; --warn:#fbbf24; --bad:#f87171; --chip:#1e2a45; }
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+       background:var(--bg); color:var(--ink); padding:14px 14px 40px; max-width:560px; margin-inline:auto}
+  h1{font-size:1.35rem; margin:6px 0 2px}
+  .sub{color:var(--sub); font-size:.85rem; margin-bottom:14px}
+  h2{font-size:1rem; margin:22px 0 8px; color:var(--sub); text-transform:uppercase; letter-spacing:.05em}
+  input[type=search]{width:100%; padding:13px 15px; font-size:1.05rem; border:1.5px solid var(--line);
+       border-radius:12px; background:var(--card); color:var(--ink); outline:none}
+  input[type=search]:focus{border-color:var(--accent)}
+  .grid{display:grid; grid-template-columns:repeat(2,1fr); gap:9px; margin-top:10px}
+  .cat{background:var(--card); border:1.5px solid var(--line); border-radius:14px; padding:13px 12px;
+       font-size:.95rem; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:9px; color:var(--ink)}
+  .cat:active{transform:scale(.97)}
+  .cat .em{font-size:1.35rem}
+  .answer{background:var(--card); border:2px solid var(--accent); border-radius:16px; padding:16px; margin-top:12px; display:none}
+  .answer.show{display:block}
+  .answer .use{font-size:.8rem; color:var(--sub); text-transform:uppercase; letter-spacing:.06em}
+  .answer .cardname{font-size:1.45rem; font-weight:800; margin:2px 0}
+  .answer .rate{color:var(--good); font-weight:700; margin-bottom:8px}
+  .answer .why{font-size:.92rem; color:var(--sub); margin-bottom:8px}
+  .answer .watch{font-size:.88rem; color:var(--warn); background:rgba(180,83,9,.08); padding:8px 10px; border-radius:9px}
+  .answer .flexov{font-size:.9rem; color:var(--accent); font-weight:700; margin-bottom:6px}
+  .close{float:right; border:none; background:none; color:var(--sub); font-size:1.2rem; cursor:pointer; padding:2px 6px}
+  ul.events{list-style:none; padding:0; margin:0}
+  ul.events li{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:11px 13px;
+       margin-bottom:7px; display:flex; gap:10px; align-items:baseline; font-size:.92rem}
+  .days{min-width:62px; font-weight:800; color:var(--accent); font-size:.85rem}
+  .days.urgent{color:var(--bad)}
+  .days.soon{color:var(--warn)}
+  .ck{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:4px 13px; margin-bottom:7px}
+  .ck label{display:flex; gap:10px; align-items:center; padding:9px 0; font-size:.93rem; border-bottom:1px solid var(--line); cursor:pointer}
+  .ck label:last-child{border-bottom:none}
+  .ck input{width:21px; height:21px; accent-color:var(--good)}
+  .ck .per{margin-left:auto; font-size:.72rem; color:var(--sub); background:var(--chip); padding:2px 7px; border-radius:6px; white-space:nowrap}
+  .ck label.done span.t{text-decoration:line-through; color:var(--sub)}
+  .pay{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:13px; margin-bottom:9px}
+  .pay .top{display:flex; justify-content:space-between; font-weight:700; font-size:.95rem; margin-bottom:6px}
+  .pay .meta{font-size:.83rem; color:var(--sub); margin-top:6px}
+  .pay input{width:110px; padding:5px 8px; border:1px solid var(--line); border-radius:8px;
+       background:var(--bg); color:var(--ink); font-size:.95rem; text-align:right}
+  .bar{height:9px; background:var(--line); border-radius:6px; overflow:hidden}
+  .bar div{height:100%; background:var(--good); border-radius:6px; transition:width .3s}
+  .deadline{color:var(--bad); font-weight:700}
+  .rules{font-size:.88rem; color:var(--sub); background:var(--card); border:1px solid var(--line);
+       border-radius:12px; padding:13px 15px; line-height:1.55}
+  .rules b{color:var(--bad)}
+  .nores{padding:12px; color:var(--sub); font-size:.92rem; display:none}
+</style>
+</head>
+<body>
+
+<h1>💳 Which card?</h1>
+<div class="sub" id="today"></div>
+
+<input type="search" id="q" placeholder="Search: costco, delta, hilton, amazon, uber…" autocomplete="off">
+<div class="nores" id="nores">No match — if it fits no category below, use <b>Freedom Unlimited</b> (1.5x).</div>
+
+<div class="grid" id="cats"></div>
+
+<div class="answer" id="answer"></div>
+
+<h2>⏰ Coming up</h2>
+<ul class="events" id="events"></ul>
+
+<h2 id="cktitle">✅ Credits to use</h2>
+<div class="ck" id="checks"></div>
+
+<h2>📉 0% payoff trackers</h2>
+<div id="payoffs"></div>
+
+<h2>📜 House rules</h2>
+<div class="rules">
+  <b>Never put new spend on Wells Fargo Reflect or Capital One Venture</b> — payoff vehicles only.<br>
+  Pay every other card in full, every month.<br>
+  Abroad: skip Freedom Unlimited, Blue Cash &amp; Custom Cash (3% FX fee) — use Sapphire, Platinum, Aspire, Delta or Savor.<br>
+  Hilton: always book direct (app/site), never via Expedia etc., or you lose points, status perks &amp; credits.<br>
+  Caps: Custom Cash 5% ≤ $500/cycle · Blue Cash online 3% ≤ $6k/yr.<br>
+  Both wallets should carry: CSP, Freedom Unlimited, Savor &amp; Custom Cash (free authorized users).
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NOW = new Date();
+$("today").textContent = NOW.toLocaleDateString(undefined,{weekday:"long", month:"long", day:"numeric", year:"numeric"});
+
+/* ---------- category data ---------- */
+const CATS = [
+ {id:"dining", em:"🍽️", label:"Dining & delivery", card:"Sapphire Preferred", rate:"3x points (~4.5%)",
+  why:"Restaurants, takeout, DoorDash/UberEats. Points pool to transfer partners.",
+  watch:"Activate DashPass (free). Abroad: still CSP — no FX fee."},
+ {id:"grocery", em:"🛒", label:"Groceries", card:"Savor", rate:"3% cash, no cap",
+  why:"Supermarkets incl. Whole Foods, Trader Joe's. Mastercard — works at Costco too.",
+  watch:"Walmart/Target usually don't code as groceries — use Freedom Unlimited there."},
+ {id:"gas", em:"⛽", label:"Gas & EV charging", card:"Citi Custom Cash", rate:"5% (≤ $500/cycle)",
+  why:"Gas must be the ONLY thing on this card so it stays the top category.",
+  watch:"Costco gas is Visa-only → use Freedom Unlimited there. 3% FX fee — never abroad."},
+ {id:"hilton", em:"🏨", label:"Hilton stays", card:"Hilton Aspire", rate:"14x + Diamond ≈ 17%",
+  why:"All Hilton brands: Hampton, Garden Inn, DoubleTree, Conrad, Waldorf… Book direct, pay at checkout with Aspire.",
+  watch:"Resort credit ($200/half) only at resort-coded properties. Never book via OTA."},
+ {id:"flights", em:"✈️", label:"Flights", card:"Amex Platinum", rate:"5x points (~7.5%)",
+  why:"Book direct with airline or AmexTravel.com. Best rate in your wallet for airfare.",
+  watch:"First $50/quarter → Aspire (triggers flight credit). Delta + chasing status? Use Delta Reserve (3x + MQD boost + cert)."},
+ {id:"hotels", em:"🏩", label:"Other hotels & Airbnb", card:"Platinum (FHR) / CSP", rate:"credit + 5x / 2x",
+  why:"Luxury 2+ nights: Platinum Fine Hotels+Resorts — burn the $600/yr credit. Airbnb/Vrbo & the rest: Sapphire Preferred 2x (5x via Chase Travel).",
+  watch:"FHR = prepaid bookings on amextravel.com only."},
+ {id:"online", em:"📦", label:"Online shopping", card:"Blue Cash Everyday", rate:"3% (≤ $6k/yr)",
+  why:"Amazon and most US online retail. ~$500/mo pace keeps you under the cap.",
+  watch:"Over the cap or non-US site → Freedom Unlimited. Amex not accepted everywhere."},
+ {id:"fun", em:"🎬", label:"Entertainment & streaming", card:"Savor", rate:"3% (8% via C1 portal)",
+  why:"Netflix/Spotify/Disney+, movies, concerts, tickets. Check Capital One Entertainment portal for 8%.",
+  watch:""},
+ {id:"drug", em:"💊", label:"Drugstores", card:"Freedom Unlimited", rate:"3%",
+  why:"CVS, Walgreens, Rite Aid code as drugstores on CFU.",
+  watch:""},
+ {id:"other", em:"🧾", label:"Everything else", card:"Freedom Unlimited", rate:"1.5x points (~2.25%)",
+  why:"Bills, utilities, insurance, Walmart/Target, anything uncategorized. Points pool to CSP for transfers.",
+  watch:"3% FX fee — abroad use Sapphire Preferred or Savor instead."}
+];
+
+/* ---------- merchant aliases ---------- */
+const ALIAS = [
+ [["costco gas"],"gas","⚠️ Costco gas takes Visa only → Freedom Unlimited (Custom Cash is Mastercard but Costco pumps are Visa-only)."],
+ [["costco","sams club","bjs"],"grocery","Costco floor: Savor (Mastercard ✓). Amex cards are NOT accepted."],
+ [["whole foods","trader joe","kroger","safeway","wegmans","publix","aldi","heb","stop & shop","shoprite"],"grocery",""],
+ [["walmart","target"],"other","Codes as superstore, not grocery — Freedom Unlimited."],
+ [["amazon","ebay","etsy","online"],"online",""],
+ [["hilton","hampton","doubletree","embassy suites","garden inn","homewood","home2","tru by","curio","canopy","conrad","waldorf","tapestry","motto","spark"],"hilton",""],
+ [["marriott","hyatt","ihg","holiday inn","sheraton","westin","airbnb","vrbo","booking.com","hotel"],"hotels",""],
+ [["delta"],"flights","Delta: Delta Reserve if chasing status/MQDs, else Platinum 5x."],
+ [["jetblue","united","american airlines","southwest","alaska","flight","airline"],"flights",""],
+ [["uber eats","ubereats","doordash","grubhub","restaurant","coffee","starbucks","mcdonald","chipotle","bar ","pizza"],"dining",""],
+ [["uber","taxi"],"other","Uber rides: CSP 2x as travel beats CFU — use Sapphire Preferred. (Uber One credit lives on Platinum.)"],
+ [["lyft"],"other","Lyft: use Sapphire Preferred — 5x promo through Sep 2027."],
+ [["shell","exxon","chevron","bp","mobil","sunoco","wawa gas","gas station","ev charg","supercharger"],"gas",""],
+ [["netflix","spotify","hulu","disney","max","paramount","peacock","youtube premium","concert","stubhub","ticketmaster","movie","cinema"],"fun",""],
+ [["cvs","walgreens","rite aid","pharmacy","drugstore"],"drug",""],
+ [["rent","utility","utilities","electric bill","insurance","internet","phone bill","verizon","comcast"],"other",""],
+ [["abroad","international","europe","foreign"],"dining","Abroad: Sapphire Preferred for dining/most things, Savor for groceries, Aspire at Hiltons. Avoid CFU/Flex/BCE/Custom Cash (3% FX)."]
+];
+
+let store={get:(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},
+           set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---------- render grid + answers ---------- */
+const grid=$("cats");
+CATS.forEach(c=>{
+  const b=document.createElement("button"); b.className="cat";
+  b.innerHTML=`<span class="em">${c.em}</span>${c.label}`;
+  b.onclick=()=>showAnswer(c); grid.appendChild(b);
+});
+function showAnswer(c,extra){
+  $("answer").innerHTML =
+   `<button class="close" onclick="this.parentNode.classList.remove('show')">✕</button>
+    <div class="use">${c.em} ${c.label} → use</div>
+    <div class="cardname">${c.card}</div>
+    <div class="rate">${c.rate}</div><div class="why">${c.why}</div>
+    ${extra?`<div class="watch">${extra}</div>`:(c.watch?`<div class="watch">⚠️ ${c.watch}</div>`:"")}`;
+  $("answer").classList.add("show");
+  $("answer").scrollIntoView({behavior:"smooth",block:"center"});
+}
+
+/* ---------- search ---------- */
+$("q").addEventListener("input",e=>{
+  const v=e.target.value.trim().toLowerCase();
+  $("nores").style.display="none";
+  if(v.length<2) return;
+  for(const [kws,catId,note] of ALIAS){
+    if(kws.some(k=>v.includes(k)||k.includes(v))){
+      showAnswer(CATS.find(c=>c.id===catId), note||null); return;
+    }
+  }
+  const cat=CATS.find(c=>c.label.toLowerCase().includes(v));
+  if(cat){showAnswer(cat); return;}
+  $("answer").classList.remove("show");
+  $("nores").style.display="block";
+});
+
+/* ---------- upcoming events ---------- */
+function nextMonthly(day){const d=new Date(NOW.getFullYear(),NOW.getMonth(),day); if(d<NOW)d.setMonth(d.getMonth()+1); return d;}
+function nextInMonths(months,day){ // next occurrence among given month numbers (0-based)
+  for(let i=0;i<24;i++){const m=NOW.getMonth()+i; const d=new Date(NOW.getFullYear(),m,day);
+    if(d>=NOW && months.includes(d.getMonth())) return d;} return null;}
+const EV=[];
+function push(d,t){ if(d) EV.push([d,t]); }
+push(new Date(2026,5,12),"☎️ Chase: confirm CSR $795 refund + rescue any stranded UR points");
+push(new Date(2026,5,28),"🏝️ Aspire H1 $200 resort credit — staying at a resort before Jun 30?");
+push(new Date(2026,8,8),"☎️ Call Barclays: downgrade JetBlue Plus → no-fee (before Oct fee)");
+push(new Date(2026,9,25),"🚨 Venture must hit $0 — 0% ends Nov. Then downgrade → VentureOne before Dec fee");
+push(new Date(2027,2,1),"🚨 Reflect: confirm on track for $0 — 0% ends April 2027");
+push(new Date(2027,2,20),"🤔 Platinum renews April ($895): audit credits used → keep vs swap to Amex Gold");
+push(nextMonthly(1),"🔁 Monthly sweep: $20 Delta Resy credit · gas card under $500 · pay 0% cards");
+push(nextMonthly(10),"💸 Pay Venture $1,600 (thru Nov) + Reflect $950 (thru Mar 2027)");
+push(nextInMonths([2,5,8,11],20),"⏳ Quarter ends: use Aspire $50 flight + Platinum $100 Resy credits");
+push(nextInMonths([0,3,6,9],1),"🆕 New quarter: $50 Aspire flight + $100 Platinum Resy credits reset");
+push(nextInMonths([5,11],1),"⏳ Half-year ends soon: Aspire $200 resort + Platinum hotel credit");
+push(nextInMonths([6],1),"💳 Delta Reserve renews ($650): companion cert arrives — book a trip together!");
+push(nextInMonths([5],1),"💳 June renewals: CSP $95 ($50 hotel credit resets) · Aspire (FNR arrives — plan a luxury night)");
+EV.sort((a,b)=>a[0]-b[0]);
+const evul=$("events");
+EV.filter(([d])=>d>=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate())).slice(0,8).forEach(([d,t])=>{
+  const days=Math.round((d-NOW)/864e5);
+  const cls=days<=7?"urgent":days<=21?"soon":"";
+  const li=document.createElement("li");
+  li.innerHTML=`<span class="days ${cls}">${days<=0?"today":days+"d"}</span><span>${t}<br>
+    <small style="color:var(--sub)">${d.toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"})}</small></span>`;
+  evul.appendChild(li);
+});
+
+/* ---------- credits checklist (auto-resets each period) ---------- */
+const Q=Math.floor(NOW.getMonth()/3)+1, H=NOW.getMonth()<6?1:2, Y=NOW.getFullYear(), M=NOW.getMonth()+1;
+$("cktitle").textContent=`✅ Credits to use — Q${Q} ${Y}`;
+const CREDITS=[
+ ["aspire-flight",`Aspire $50 flight credit`,`Q${Q}`,`q${Q}-${Y}`],
+ ["plat-resy",`Platinum $100 Resy credit`,`Q${Q}`,`q${Q}-${Y}`],
+ ["delta-resy",`Delta Reserve $20 Resy credit`,`${NOW.toLocaleString(undefined,{month:"short"})}`,`m${M}-${Y}`],
+ ["aspire-resort",`Aspire $200 resort credit`,`H${H}`,`h${H}-${Y}`],
+ ["plat-hotel",`Platinum hotel credit (FHR/THC — check split)`,`H${H}`,`h${H}-${Y}`],
+ ["csp-hotel",`CSP $50 Chase Travel hotel credit`,Y,`y${Y}`],
+ ["plat-uber",`Platinum $120 Uber One (enrolled?)`,Y,`y${Y}`],
+ ["aspire-clear",`Aspire $209 CLEAR credit`,Y,`y${Y}`],
+ ["delta-cert",`Delta companion certificate (book it!)`,Y,`y${Y}`],
+ ["aspire-fnr",`Aspire Free Night Reward (use before expiry)`,Y,`y${Y}`]
+];
+const ckdiv=$("checks");
+CREDITS.forEach(([id,label,per,key])=>{
+  const k=`ck-${id}-${key}`, lab=document.createElement("label");
+  const done=store.get(k,"")==="1"; if(done) lab.className="done";
+  lab.innerHTML=`<input type="checkbox" ${done?"checked":""}><span class="t">${label}</span><span class="per">${per}</span>`;
+  lab.querySelector("input").onchange=e=>{store.set(k,e.target.checked?"1":"0"); lab.classList.toggle("done",e.target.checked)};
+  ckdiv.appendChild(lab);
+});
+
+/* ---------- payoff trackers ---------- */
+const PAYOFFS=[
+ {id:"venture", label:"Capital One Venture", start:8000, deadline:new Date(2026,10,1), monthly:1600},
+ {id:"reflect", label:"Wells Fargo Reflect", start:9500, deadline:new Date(2027,3,1), monthly:950}
+];
+const pdiv=$("payoffs");
+PAYOFFS.forEach(p=>{
+  const k="bal-"+p.id; let bal=parseFloat(store.get(k,p.start));
+  const wrap=document.createElement("div"); wrap.className="pay";
+  function render(){
+    const days=Math.max(0,Math.round((p.deadline-NOW)/864e5));
+    const monthsLeft=Math.max(1,days/30.4);
+    const need=bal>0?Math.ceil(bal/monthsLeft/10)*10:0;
+    const pct=Math.max(0,Math.min(100,100*(1-bal/p.start)));
+    wrap.innerHTML=`<div class="top"><span>${p.label}</span>
+      <span>$ <input inputmode="numeric" value="${bal.toFixed(0)}"></span></div>
+      <div class="bar"><div style="width:${pct}%"></div></div>
+      <div class="meta">${pct.toFixed(0)}% paid · 0% APR ends <span class="deadline">${p.deadline.toLocaleDateString(undefined,{month:"short",year:"numeric"})}</span> (${days} days)
+      · need ≈ <b>$${need.toLocaleString()}/mo</b>${bal<=0?" — DONE 🎉":""}</div>`;
+    wrap.querySelector("input").onchange=e=>{bal=parseFloat(e.target.value)||0; store.set(k,bal); render();};
+  }
+  render(); pdiv.appendChild(wrap);
+});
+
+/* ---------- PWA: offline + background self-update (no-op when opened as a file) ---------- */
+try{
+  if(location.protocol.startsWith("http") && "serviceWorker" in navigator)
+    navigator.serviceWorker.register("sw.js").catch(()=>{});
+}catch(e){}
+</script>
+</body>
+</html>
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
