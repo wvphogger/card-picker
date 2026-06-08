@@ -210,7 +210,7 @@ push(new Date(2026,9,25),"🚨 Venture must hit $0 — 0% ends Nov. Then downgra
 push(new Date(2027,2,1),"🚨 Reflect: confirm on track for $0 — 0% ends April 2027");
 push(new Date(2027,2,20),"🤔 Platinum renews April ($895): audit credits used → keep vs swap to Amex Gold");
 push(nextMonthly(1),"🔁 Monthly sweep: $20 Delta Resy credit · gas card under $500 · pay 0% cards");
-push(nextMonthly(10),"💸 Pay Venture $1,600 (thru Nov) + Reflect $950 (thru Mar 2027)");
+push(nextMonthly(10),"💸 Pay the 0% payoff cards (Venture thru Nov · Reflect thru Mar 2027)");
 push(nextInMonths([2,5,8,11],20),"⏳ Quarter ends: use Aspire $50 flight + Platinum $100 Resy credits");
 push(nextInMonths([0,3,6,9],1),"🆕 New quarter: $50 Aspire flight + $100 Platinum Resy credits reset");
 push(nextInMonths([5,11],1),"⏳ Half-year ends soon: Aspire $200 resort + Platinum hotel credit");
@@ -253,24 +253,31 @@ CREDITS.forEach(([id,label,per,key])=>{
 
 /* ---------- payoff trackers ---------- */
 const PAYOFFS=[
- {id:"venture", label:"Capital One Venture", start:8000, deadline:new Date(2026,10,1), monthly:1600},
- {id:"reflect", label:"Wells Fargo Reflect", start:9500, deadline:new Date(2027,3,1), monthly:950}
+ {id:"venture", label:"Capital One Venture", deadline:new Date(2026,10,1)},
+ {id:"reflect", label:"Wells Fargo Reflect", deadline:new Date(2027,3,1)}
 ];
 const pdiv=$("payoffs");
 PAYOFFS.forEach(p=>{
-  const k="bal-"+p.id; let bal=parseFloat(store.get(k,p.start));
+  const k="bal-"+p.id, ik="init-"+p.id;
+  let bal=parseFloat(store.get(k,"0"))||0;
+  let init=parseFloat(store.get(ik,"0"))||0;
   const wrap=document.createElement("div"); wrap.className="pay";
   function render(){
     const days=Math.max(0,Math.round((p.deadline-NOW)/864e5));
     const monthsLeft=Math.max(1,days/30.4);
     const need=bal>0?Math.ceil(bal/monthsLeft/10)*10:0;
-    const pct=Math.max(0,Math.min(100,100*(1-bal/p.start)));
+    const pct=init>0?Math.max(0,Math.min(100,100*(1-bal/init))):0;
+    const fresh=bal===0&&init===0;
     wrap.innerHTML=`<div class="top"><span>${p.label}</span>
-      <span>$ <input inputmode="numeric" value="${bal.toFixed(0)}"></span></div>
+      <span>$ <input inputmode="numeric" value="${fresh?"":bal.toFixed(0)}" placeholder="balance?"></span></div>
       <div class="bar"><div style="width:${pct}%"></div></div>
-      <div class="meta">${pct.toFixed(0)}% paid · 0% APR ends <span class="deadline">${p.deadline.toLocaleDateString(undefined,{month:"short",year:"numeric"})}</span> (${days} days)
-      · need ≈ <b>$${need.toLocaleString()}/mo</b>${bal<=0?" — DONE 🎉":""}</div>`;
-    wrap.querySelector("input").onchange=e=>{bal=parseFloat(e.target.value)||0; store.set(k,bal); render();};
+      <div class="meta">${fresh?"Enter current balance to start tracking":`${pct.toFixed(0)}% paid`} · 0% APR ends <span class="deadline">${p.deadline.toLocaleDateString(undefined,{month:"short",year:"numeric"})}</span> (${days} days)
+      ${bal>0?`· need ≈ <b>$${need.toLocaleString()}/mo</b>`:""}${!fresh&&bal<=0?" — DONE 🎉":""}</div>`;
+    wrap.querySelector("input").onchange=e=>{
+      bal=parseFloat(e.target.value)||0;
+      if(init===0&&bal>0){init=bal; store.set(ik,init);}
+      store.set(k,bal); render();
+    };
   }
   render(); pdiv.appendChild(wrap);
 });
@@ -283,4 +290,4 @@ try{
 </script>
 </body>
 </html>
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              
+                                                                                                                                                                                                                                                                                                                                                                                                                                                            
